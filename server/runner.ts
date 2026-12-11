@@ -2979,7 +2979,8 @@ async function acpOneShot(task: Task, prompt: string, flavor: AcpFlavor, signal?
       const c = modelCall(s, s.sessionId, migrated?.model ?? task.model);
       if (c && !('error' in c)) await acp.request(c.method, c.params).catch(() => null);
     }
-    await acp.request('session/prompt', { sessionId: s.sessionId, prompt: [{ type: 'text', text: prompt }] });
+    const r = await acp.request<AcpPromptResult>('session/prompt', { sessionId: s.sessionId, prompt: [{ type: 'text', text: prompt }] });
+    if (flavor === AGY) observeAntigravityTurn(task.owner, r?.usage?.totalTokens);
     await acp.request('session/close', { sessionId: s.sessionId }).catch(() => null);
     return text.trim();
   } finally {
