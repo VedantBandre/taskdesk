@@ -126,6 +126,8 @@ export const UNDO_TABLE: Record<string, Entry> = {
   loginAccount: { what: () => t("Signed in to Claude"), why: SECRET },
   addAccount: { what: () => t("Added a Claude account"), why: SECRET },
   accountRemove: { what: () => t("Removed a Claude account"), why: () => t("Add it again with ⇧A.") },
+  providerAccountOrder: { what: () => t("Changed the account order"), why: () => t("Change it again in Models.") },
+  providerAccountSharing: { what: () => t("Changed who may use an account"), why: () => t("Change it again on the account.") },
   accountSharing: { what: () => t("Changed who may use an account"), why: () => t("Change it again on the account.") },
   accountRelogin: { what: () => t("Started a new sign-in for an account"), why: SECRET },
   usagePlan: { what: () => t("Set an account's plan"), why: () => t("Pick the plan again on the Usage page.") },
@@ -158,6 +160,11 @@ export const UNDO_TABLE: Record<string, Entry> = {
   passwordImport: { what: () => t("Imported passwords"), why: () => t("Delete them in Passwords.") },
   passwordCopy: { what: () => t("Copied a vault"), why: () => t("Delete the copy in Passwords.") },
   passwordStopSync: { what: () => t("Stopped a vault's sync"), why: () => t("Copy it in again to sync.") },
+  // Settings › Secrets (docs/secrets.md): a key went to the server; a level is a security setting.
+  secretSet: { what: () => t("Saved a key"), why: SECRET },
+  secretLevel: { what: () => t("Changed a key's level"), why: SECURITY },
+  secretDelete: { what: () => t("Deleted a key"), why: () => t("It is in its vault's archive; store it again on Settings › Secrets.") },
+  secretTitle: { what: () => t("Renamed a key"), why: () => t("Rename it again on Settings › Secrets.") },
   // Your computer and the phone
   macPairing: { what: () => t("Paired a computer"), why: SECURITY },
   macUnpair: { what: () => t("Unpaired a computer"), why: SECURITY },
@@ -169,6 +176,7 @@ export const UNDO_TABLE: Record<string, Entry> = {
   cuaGrant: { what: () => t("Gave Cua Driver a permission"), why: SECURITY },
   meshJoin: { what: () => t("Made a join code"), why: SECURITY },
   meshRemove: { what: () => t("Removed a device"), why: SECURITY },
+  deleteMeshShare: { what: () => t("Stopped a shared link"), why: () => t("Its link is gone; share the port again for a new link.") },
   // Published pages: public at once, so no Undo (Unpublish is the way back; a page unpublished needs Publish again).
   publish: { what: () => t("Published a page"), why: () => t("It was public at once; Unpublish it in its full screen.") },
   unpublish: { what: () => t("Unpublished a page"), why: () => t("Its link is gone; Publish it again for a new link.") },
@@ -182,8 +190,10 @@ export const UNDO_TABLE: Record<string, Entry> = {
   deleteKey: { what: () => t("Deleted a key"), why: SECRET },
   replaceSecret: { what: () => t("Replaced a key"), why: SECRET },
   loginAgain: { what: () => t("Signed in again"), why: SECRET },
+  setVaultClient: { what: (a) => (a[1] ? t("Saved the server's Google client") : t("Removed the server's Google client")), why: SECURITY },
+  setConnectorLevel: { what: () => t("Changed a connector's level"), why: () => t("Set it again in Connectors.") },
   // The GitHub App of the sign-in: a change drops the old app's token, so going back needs a new sign-in too.
-  setGithubApp: { what: () => t("Changed the GitHub App"), why: () => t("Set the other app again in Settings › GitHub and sign in again.") },
+  setGithubApp: { what: () => t("Changed the GitHub App"), why: () => t("Set the other app again in Settings › Connectors › GitHub and sign in again.") },
   // Server browser
   browserRoute: { what: () => t("Changed where a site goes out"), why: () => t("Change it again in the browser's settings.") },
   setSensitiveSites: { what: () => t("Changed the sensitive sites"), why: () => t("Change the list again.") },
@@ -237,6 +247,10 @@ export const UNDO_TABLE: Record<string, Entry> = {
   webPushSubscribe: { what: () => t("Turned on notifications in this browser"), why: () => t("Turn them off again in Settings › Notifications.") },
   webPushRemove: { what: () => t("Turned off notifications in this browser"), why: () => t("Turn them on again in Settings › Notifications.") },
   onboardingFinish: { what: () => t("Finished the welcome tour"), why: () => t("Open it again with ⌘K › Welcome tour.") },
+  // Incoming webhooks (Settings › Webhooks): secret tokens and reply permissions stay explicit clicks.
+  createWebhook: { what: () => t("Created a webhook"), why: SECURITY },
+  updateWebhook: { what: () => t("Changed a webhook"), why: SECURITY },
+  revokeWebhook: { what: () => t("Revoked a webhook"), why: SECURITY },
   // To-do labels (the To-dos page)
   importLinear: { what: () => t("Imported from Linear"), why: () => t("Delete the to-dos you do not want.") },
   deleteIssueLabel: { what: () => t("Deleted a label"), why: () => t("Make it again; to-dos lost it.") },
@@ -251,18 +265,32 @@ export const AT_CLICK = [
   "addIssue", "editIssue", "deleteIssue", "restoreIssue", "addIssueGroup", "editIssueGroup", "deleteIssueGroup",
   "speechPrefs", "speechMachine",
   "inboxSetRules", "inboxSetSplits", "inboxSetAuto", "inboxAddSource", "inboxEditSource", "inboxEditThread", "inboxGmail", "inboxSlackReact",
+  // Send timing (SendTiming.tsx): the held send's Undo cancels it, a cancelled send later comes back, the undo window goes back.
+  "inboxOutSend", "inboxOutCancel", "inboxOutRestore", "inboxFollowUpCancel", "inboxUndoWindow",
 ];
 /** Calls that change nothing a person would take back: they read, check, open or preview something, or keep an edit
  *  that has its own undo (the file editor's ⌘Z). */
 export const NO_STEP = [
-  "saveFile", "rewindPreview", "inboxSession", "inboxSync", "inboxSearch", "inboxOpen", "inboxContacts", "snippets", "passwordPreview", "passwordGenerate", "terminal", "openTerminal",
+  "saveFile", "rewindPreview", "inboxSession", "inboxSync", "inboxSearch", "inboxOpen", "inboxContacts", "snippets", "inboxOutbox", "passwordPreview", "passwordGenerate", "terminal", "openTerminal",
   "openClaude", "browserTicket", "macBrowserOpen", "checkLogin", "accountCheck", "addAccountStatus", "retryVoice", "cancelVoice",
   // The tour's answers: each step has its own Back in the tour.
   "onboardingStep",
+  // The profile picture (Settings › General): the row itself is the way back (Use initials, Use account picture, Upload…).
+  "setProfilePicture",
+  // A dev server (web/devservers.ts): starting it again is its own undo; nothing of the person's data changes.
+  "devServerStart", "devServerRestart", "devServerStop",
   // The desktop app reports its own version (Settings › General › Versions); nothing the person changed.
   "deviceSeen",
   // The app reports the person's time zone on start (App.tsx): no click of the person's.
   "setTimeZone",
+  // Learned dictionary words from edits to dictated text (web/dictlearn.ts): automatic background learning, removable in Settings › Voice › Dictionary.
+  "speechLearn",
+  // Bring in sessions (web/ImportSessions.tsx): the new tasks are the result; archive one to take it back.
+  "importSessions",
+  // Add a person (Settings › People): makes a Linux user on the server; a person is removed by an admin on the server, not by Undo.
+  "addPerson",
+  // Settings › Secrets: showing a value and checking a key change nothing.
+  "secretReveal", "secretCheck",
 ];
 
 /** Wraps every listed call of the api so that it records its step at the click (dropped again when the call fails). */
